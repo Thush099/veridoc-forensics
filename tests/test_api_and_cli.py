@@ -189,3 +189,24 @@ def test_cli_demo_verify_image_and_benchmark(tmp_path: Path, capsys: object) -> 
     assert bench_data["mean_restored_char_acc"] > bench_data["mean_raw_char_acc"]
     assert bench_data["overall_claim_accuracy"] >= 0.95
     assert bench_data["tamper_detection_accuracy"] == 1.0
+
+
+def test_cli_rejects_invalid_min_claim_accuracy_before_benchmark(capsys: object) -> None:
+    # Fails fast with exit code 2 instead of raising a traceback after the benchmark run.
+    rc = cli_main(["--benchmark", "--min-claim-accuracy", "1.5"])
+
+    assert rc == 2
+    captured = capsys.readouterr()  # type: ignore[attr-defined]
+    assert "min_claim_accuracy must be a finite value" in captured.err
+
+
+def test_cli_reports_missing_corpus_file(tmp_path: Path, capsys: object) -> None:
+    img_path = tmp_path / "scan.png"
+    Image.new("RGB", (8, 8), "white").save(img_path)
+    missing_corpus = tmp_path / "no-such-corpus.jsonl"
+
+    rc = cli_main(["--verify-image", str(img_path), "--corpus", str(missing_corpus)])
+
+    assert rc == 2
+    captured = capsys.readouterr()  # type: ignore[attr-defined]
+    assert f"corpus file not found: {missing_corpus}" in captured.err

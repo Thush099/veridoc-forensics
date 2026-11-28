@@ -117,6 +117,17 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def validate_min_claim_accuracy(min_claim_accuracy: float | None) -> None:
+    """Raise ``ValueError`` unless the threshold is None or a finite value in [0, 1]."""
+    if min_claim_accuracy is None:
+        return
+    if not math.isfinite(min_claim_accuracy) or not 0.0 <= min_claim_accuracy <= 1.0:
+        raise ValueError(
+            "min_claim_accuracy must be a finite value in [0, 1]; "
+            f"got {min_claim_accuracy!r}"
+        )
+
+
 def exit_code_for(bench: "BenchmarkSuiteResult", min_claim_accuracy: float | None) -> int:
     """Map a benchmark result to a process exit code under an accuracy gate.
 
@@ -124,13 +135,9 @@ def exit_code_for(bench: "BenchmarkSuiteResult", min_claim_accuracy: float | Non
     and 1 when it falls below. The threshold must be a finite value in [0, 1];
     anything else raises ``ValueError`` so a typo cannot silently disable gating.
     """
+    validate_min_claim_accuracy(min_claim_accuracy)
     if min_claim_accuracy is None:
         return 0
-    if not math.isfinite(min_claim_accuracy) or not 0.0 <= min_claim_accuracy <= 1.0:
-        raise ValueError(
-            "min_claim_accuracy must be a finite value in [0, 1]; "
-            f"got {min_claim_accuracy!r}"
-        )
     return 1 if bench.overall_claim_accuracy < min_claim_accuracy else 0
 
 
@@ -141,6 +148,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.serve:
         uvicorn.run("veridoc.server:app", host="0.0.0.0", port=args.port, reload=False)
         return 0
+
+    try:
+        validate_min_claim_accuracy(args.min_claim_accuracy)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
 
     if args.benchmark:
         bench = run_benchmark()
@@ -155,6 +168,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.verify_image:
         if not args.verify_image.is_file():
             print(f"Error: image file not found: {args.verify_image}", file=sys.stderr)
+            return 2
+        if args.corpus and not args.corpus.is_file():
+            print(f"Error: corpus file not found: {args.corpus}", file=sys.stderr)
             return 2
         corpus_text = (
             args.corpus.read_text(encoding="utf-8") if args.corpus else get_reference_corpus_jsonl()
