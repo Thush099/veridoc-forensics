@@ -1,5 +1,9 @@
 # VeriDoc Forensics
 
+[![Tests](https://github.com/Thush099/veridoc-forensics/actions/workflows/tests.yml/badge.svg)](https://github.com/Thush099/veridoc-forensics/actions/workflows/tests.yml)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Multimodal Document OCR, Forensic Image Quality Auditor & Citation-Grounded Claim Verification Studio**
 
 VeriDoc Forensics is an end-to-end offline Python & FastAPI system that audits scanned compliance and financial documents across two orthogonal layers: **pixel-level image integrity** (blur sharpness, geometric skew rectification, dynamic range, Error Level Analysis, and local smooth-background noise anomalies) and **citation-grounded factual verification** (hybrid Okapi BM25 + word/char TF-IDF evidence retrieval with structured numeric, entity, and polarity entailment checking).
@@ -71,6 +75,9 @@ PYTHONPATH=src python main.py --benchmark
 
 # Gate a CI job on the benchmark's claim-verdict accuracy (exits non-zero below the bar)
 PYTHONPATH=src python main.py --benchmark --min-claim-accuracy 0.95
+
+# Invalid arguments (bad thresholds, missing --corpus/--verify-image files) exit with
+# code 2 and a concise error on stderr instead of a traceback
 
 # Run built-in scenarios and export a standalone HTML forensic audit report
 PYTHONPATH=src python main.py --demo tampered_hallucinated --export-html audit-report.html
