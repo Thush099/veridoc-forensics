@@ -73,7 +73,7 @@ Captured by running `PYTHONPATH=src .venv/bin/python main.py --benchmark --json`
 # Run the full forensic + OCR + verification benchmark
 PYTHONPATH=src python main.py --benchmark
 
-# Gate a CI job on the benchmark's claim-verdict accuracy (exits non-zero below the bar)
+# Gate a CI job on the benchmark's claim-verdict accuracy (exit codes: 0 = at/above the bar, 1 = below, 2 = bad arguments)
 PYTHONPATH=src python main.py --benchmark --min-claim-accuracy 0.95
 
 # Invalid arguments (bad thresholds, missing --corpus/--verify-image files) exit with

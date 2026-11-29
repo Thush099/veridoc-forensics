@@ -7,6 +7,7 @@ import io
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -15,7 +16,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from main import main as cli_main
+from main import exit_code_for, main as cli_main
 from veridoc.server import app
 from veridoc.synthetic import generate_demo_suite, get_reference_corpus_jsonl
 
@@ -210,3 +211,28 @@ def test_cli_reports_missing_corpus_file(tmp_path: Path, capsys: object) -> None
     assert rc == 2
     captured = capsys.readouterr()  # type: ignore[attr-defined]
     assert f"corpus file not found: {missing_corpus}" in captured.err
+
+
+def test_cli_reports_missing_image_file(tmp_path: Path, capsys: object) -> None:
+    rc = cli_main(["--verify-image", str(tmp_path / "no-such-scan.png")])
+
+    assert rc == 2
+    captured = capsys.readouterr()  # type: ignore[attr-defined]
+    assert "image file not found" in captured.err
+
+
+def test_cli_rejects_non_finite_min_claim_accuracy(capsys: object) -> None:
+    rc = cli_main(["--benchmark", "--min-claim-accuracy", "nan"])
+
+    assert rc == 2
+    captured = capsys.readouterr()  # type: ignore[attr-defined]
+    assert "min_claim_accuracy must be a finite value" in captured.err
+
+
+def test_exit_code_for_accuracy_gate() -> None:
+    bench = SimpleNamespace(overall_claim_accuracy=0.8)
+
+    assert exit_code_for(bench, None) == 0
+    assert exit_code_for(bench, 0.7) == 0
+    assert exit_code_for(bench, 0.8) == 0
+    assert exit_code_for(bench, 0.9) == 1
