@@ -221,6 +221,33 @@ def test_cli_reports_missing_image_file(tmp_path: Path, capsys: object) -> None:
     assert "image file not found" in captured.err
 
 
+def test_cli_reports_non_image_file_without_traceback(tmp_path: Path, capsys: object) -> None:
+    # A text file named .png is a bad input, not a crash — exit 2 with a clean error.
+    bad_img = tmp_path / "scan.png"
+    bad_img.write_text("this is not an image", encoding="utf-8")
+
+    rc = cli_main(["--verify-image", str(bad_img)])
+
+    assert rc == 2
+    captured = capsys.readouterr()  # type: ignore[attr-defined]
+    assert "Error:" in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_cli_reports_malformed_corpus_without_traceback(tmp_path: Path, capsys: object) -> None:
+    img_path = tmp_path / "scan.png"
+    Image.new("RGB", (8, 8), "white").save(img_path)
+    bad_corpus = tmp_path / "bad.jsonl"
+    bad_corpus.write_text('{"text": "a"\nBROKEN\n', encoding="utf-8")
+
+    rc = cli_main(["--verify-image", str(img_path), "--corpus", str(bad_corpus)])
+
+    assert rc == 2
+    captured = capsys.readouterr()  # type: ignore[attr-defined]
+    assert "Error:" in captured.err
+    assert "Traceback" not in captured.err
+
+
 def test_cli_rejects_non_finite_min_claim_accuracy(capsys: object) -> None:
     rc = cli_main(["--benchmark", "--min-claim-accuracy", "nan"])
 

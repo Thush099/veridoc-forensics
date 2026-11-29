@@ -172,16 +172,21 @@ def main(argv: list[str] | None = None) -> int:
         if args.corpus and not args.corpus.is_file():
             print(f"Error: corpus file not found: {args.corpus}", file=sys.stderr)
             return 2
-        corpus_text = (
-            args.corpus.read_text(encoding="utf-8") if args.corpus else get_reference_corpus_jsonl()
-        )
-        audit = pipeline.audit_image(
-            image_input=args.verify_image,
-            corpus=corpus_text,
-            scenario_id=args.verify_image.stem,
-            include_raw_ocr=True,
-            include_previews=bool(args.export_html),
-        )
+        try:
+            corpus_text = (
+                args.corpus.read_text(encoding="utf-8") if args.corpus else get_reference_corpus_jsonl()
+            )
+            audit = pipeline.audit_image(
+                image_input=args.verify_image,
+                corpus=corpus_text,
+                scenario_id=args.verify_image.stem,
+                include_raw_ocr=True,
+                include_previews=bool(args.export_html),
+            )
+        except (OSError, ValueError) as exc:
+            # An unreadable/non-image file or a malformed corpus is a bad input, not a crash.
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
         if args.export_html:
             args.export_html.parent.mkdir(parents=True, exist_ok=True)
             args.export_html.write_text(render_audit_html(audit, theme=args.theme), encoding="utf-8")
