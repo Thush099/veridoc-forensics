@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import html
-from datetime import datetime, timezone
-from typing import Literal, Sequence, Union
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Literal
 
 from veridoc.forensics import DocumentForensicAnalyzer, ImageInput
 from veridoc.models import (
@@ -60,7 +61,7 @@ class VeriDocPipeline:
     def audit_image(
         self,
         image_input: ImageInput,
-        corpus: Union[str, Sequence[dict[str, str] | CorpusPassage], None] = None,
+        corpus: str | Sequence[dict[str, str] | CorpusPassage] | None = None,
         scenario_id: str | None = None,
         include_raw_ocr: bool = True,
         include_previews: bool = True,
@@ -91,13 +92,13 @@ class VeriDocPipeline:
             verification=verification,
             overall_risk=risk,
             summary_banner=banner,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
         )
 
     def audit_text(
         self,
         claim_text: str,
-        corpus: Union[str, Sequence[dict[str, str] | CorpusPassage], None] = None,
+        corpus: str | Sequence[dict[str, str] | CorpusPassage] | None = None,
         scenario_id: str | None = None,
     ) -> AuditResult:
         """Audit raw text claims directly against a knowledge-base corpus without an image."""
@@ -122,7 +123,7 @@ class VeriDocPipeline:
             verification=verification,
             overall_risk=risk,
             summary_banner=banner,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
         )
 
 
@@ -130,18 +131,17 @@ def _summarize_risk(
     forensics: ForensicReport | None,
     verification: VerificationSummary,
 ) -> tuple[RiskLevel, str]:
-    tamper = bool(forensics and forensics.tamper_flagged)
     contradicted = verification.contradicted_count
     unverified = verification.unverified_count
     partial = verification.partial_count
 
-    if tamper and contradicted > 0:
+    if forensics is not None and forensics.tamper_flagged and contradicted > 0:
         return (
             "CRITICAL",
             f"CRITICAL ALERT: Splice tampering detected ({forensics.tamper_suspicion_score:.2f}) "
             f"alongside {contradicted} contradicted claim(s).",
         )
-    if tamper:
+    if forensics is not None and forensics.tamper_flagged:
         return (
             "HIGH",
             f"HIGH RISK: Image integrity anomaly detected (tamper score {forensics.tamper_suspicion_score:.2f}).",

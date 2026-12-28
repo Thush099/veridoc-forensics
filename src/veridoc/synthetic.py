@@ -77,7 +77,7 @@ def get_reference_corpus_jsonl() -> str:
     return "\n".join(json.dumps(item) for item in REFERENCE_PASSAGES) + "\n"
 
 
-def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
+def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = (
         [
             "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
@@ -155,6 +155,8 @@ def _degrade_skewed_blurry(png_bytes: bytes, seed: int = 2026) -> bytes:
     """Apply geometric skew, Gaussian defocus blur, contrast wash-out, and sensor noise."""
     arr = np.frombuffer(png_bytes, dtype=np.uint8)
     bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise RuntimeError("Failed to decode synthetic memo PNG.")
     h, w = bgr.shape[:2]
 
     # Rotate clockwise by 7.0 deg (negative angle in OpenCV); deskew restores via +7.0 deg.
@@ -173,7 +175,10 @@ def _degrade_skewed_blurry(png_bytes: bytes, seed: int = 2026) -> bytes:
     blurred = cv2.GaussianBlur(tilted, (7, 7), 1.8)
 
     # Compress dynamic range to simulate faded/washed-out mobile capture + gentle grain.
-    washed = np.clip(blurred.astype(np.float32) * 0.34 + 124.0, 0.0, 255.0)
+    washed: np.ndarray = np.asarray(
+        np.clip(blurred.astype(np.float32) * 0.34 + 124.0, 0.0, 255.0),
+        dtype=np.float32,
+    )
     rng = np.random.default_rng(seed)
     noise = rng.normal(0.0, 3.2, size=washed.shape).astype(np.float32)
     noisy = np.clip(washed + noise, 0.0, 255.0).astype(np.uint8)
@@ -188,6 +193,8 @@ def _inject_tamper_patch(png_bytes: bytes, patch_box: tuple[int, int, int, int],
     """Simulate a forged copy-move/re-compressed patch over an altered numeric claim region."""
     arr = np.frombuffer(png_bytes, dtype=np.uint8)
     bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise RuntimeError("Failed to decode synthetic memo PNG.")
     x1, y1, x2, y2 = patch_box
     patch = bgr[y1:y2, x1:x2].copy()
 
@@ -196,6 +203,8 @@ def _inject_tamper_patch(png_bytes: bytes, patch_box: tuple[int, int, int, int],
     if not ok:
         raise RuntimeError("Failed to synthesize JPEG splice patch.")
     decoded_patch = cv2.imdecode(jpg_patch, cv2.IMREAD_COLOR)
+    if decoded_patch is None:
+        raise RuntimeError("Failed to decode synthetic JPEG splice patch.")
 
     rng = np.random.default_rng(seed)
     spliced = np.clip(

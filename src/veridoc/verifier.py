@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Iterable, Sequence, Union
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -82,7 +82,7 @@ NUMBER_PATTERN = re.compile(
 
 
 def parse_corpus_jsonl(
-    corpus_input: Union[str, Path, Sequence[dict[str, str] | CorpusPassage]],
+    corpus_input: str | Path | Sequence[dict[str, str] | CorpusPassage],
 ) -> list[CorpusPassage]:
     """Parse trusted reference knowledge-base JSONL into validated ``CorpusPassage`` records."""
     if isinstance(corpus_input, Path):
@@ -124,7 +124,7 @@ def _parse_jsonl_lines(raw_text: str) -> list[CorpusPassage]:
     return passages
 
 
-def _dict_to_passage(obj: dict[str, object], index: int) -> CorpusPassage:
+def _dict_to_passage(obj: Mapping[str, object], index: int) -> CorpusPassage:
     pid = str(obj.get("id") or obj.get("passage_id") or f"KB-{index:03d}")
     title = str(obj.get("title") or "")
     text = str(obj.get("text") or obj.get("content") or "").strip()
@@ -335,6 +335,7 @@ class HybridEvidenceRetriever:
         max_bm25 = float(np.max(bm25_scores))
         bm25_norm = bm25_scores / max_bm25 if max_bm25 > 1e-9 else np.zeros(n_docs, dtype=np.float64)
 
+        assert self._word_vec is not None and self._char_vec is not None
         q_word = self._word_vec.transform([query])
         q_char = self._char_vec.transform([query])
         word_cos = (self._word_matrix @ q_word.T).toarray().ravel()
@@ -525,7 +526,7 @@ class ClaimVerifier:
 
     def __init__(
         self,
-        corpus: Union[str, Path, Sequence[dict[str, str] | CorpusPassage]],
+        corpus: str | Path | Sequence[dict[str, str] | CorpusPassage],
         top_k: int = 3,
     ) -> None:
         if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 0:

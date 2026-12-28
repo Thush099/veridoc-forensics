@@ -16,7 +16,8 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from main import exit_code_for, main as cli_main
+from main import exit_code_for
+from main import main as cli_main
 from veridoc.server import app
 from veridoc.synthetic import generate_demo_suite, get_reference_corpus_jsonl
 
@@ -263,3 +264,15 @@ def test_exit_code_for_accuracy_gate() -> None:
     assert exit_code_for(bench, 0.7) == 0
     assert exit_code_for(bench, 0.8) == 0
     assert exit_code_for(bench, 0.9) == 1
+
+
+def test_audit_image_accepts_ndarray() -> None:
+    import numpy as np
+
+    from veridoc.models import AuditResult
+    from veridoc.pipeline import VeriDocPipeline
+
+    blank = np.full((200, 400, 3), 255, dtype=np.uint8)
+    result = VeriDocPipeline().audit_image(blank)
+    assert isinstance(result, AuditResult)
+    assert result.forensics is not None

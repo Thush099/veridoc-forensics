@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import logging
 import re
 from typing import Any, Literal
 from urllib.parse import parse_qs
@@ -17,6 +18,8 @@ from veridoc.models import AuditResult
 from veridoc.ocr import check_tesseract_available
 from veridoc.pipeline import VeriDocPipeline, render_audit_html
 from veridoc.synthetic import get_reference_corpus_jsonl
+
+logger = logging.getLogger("veridoc")
 
 MAX_REQUEST_BODY_BYTES = 10 * 1024 * 1024
 
@@ -633,28 +636,28 @@ def _build_studio_html(default_corpus_jsonl: str) -> str:
 def create_app(pipeline: VeriDocPipeline | None = None) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     svc = pipeline or VeriDocPipeline()
-    application = FastAPI(
+    app = FastAPI(
         title="VeriDoc Forensics",
         description="Multimodal Document OCR, Forensic Image Quality Auditor & Citation-Grounded Claim Verification Studio",
-        version="0.1.0",
+        version="0.2.0",
     )
 
-    @application.get("/", response_class=HTMLResponse)
+    @app.get("/", response_class=HTMLResponse)
     async def studio_ui() -> HTMLResponse:
         return HTMLResponse(content=_build_studio_html(get_reference_corpus_jsonl()))
 
-    @application.get("/health")
+    @app.get("/health")
     async def health() -> dict[str, Any]:
         available, version = check_tesseract_available()
         return {
             "status": "ok",
             "service": "veridoc-forensics",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "tesseract_available": available,
             "tesseract_version": version,
         }
 
-    @application.post("/api/analyze-demo", response_model=AuditResult)
+    @app.post("/api/analyze-demo", response_model=AuditResult)
     async def analyze_demo(request: Request, scenario: str | None = None) -> AuditResult:
         selected = scenario
         if selected is None:
@@ -673,7 +676,7 @@ def create_app(pipeline: VeriDocPipeline | None = None) -> FastAPI:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    @application.post("/api/verify", response_model=AuditResult)
+    @app.post("/api/verify", response_model=AuditResult)
     async def verify_document(request: Request) -> AuditResult:
         content_type = request.headers.get("content-type", "")
         body = await _read_limited_body(request)
@@ -745,7 +748,7 @@ def create_app(pipeline: VeriDocPipeline | None = None) -> FastAPI:
             detail="Request must include either an uploaded image file ('file'/'image_base64') or non-empty 'claim_text'.",
         )
 
-    @application.post("/api/export-html")
+    @app.post("/api/export-html")
     async def export_html(request: Request, theme: Literal["dark", "light"] = "dark") -> Response:
         raw_body = await _read_limited_body(request)
         if not raw_body.strip():
@@ -773,11 +776,12 @@ def create_app(pipeline: VeriDocPipeline | None = None) -> FastAPI:
             headers={"Content-Disposition": 'attachment; filename="veridoc-audit-report.html"'},
         )
 
-    @application.exception_handler(ValueError)
+    @app.exception_handler(ValueError)
     async def value_error_handler(_: Request, exc: ValueError) -> JSONResponse:
+        logger.warning("Rejected invalid request payload: %s", exc)
         return JSONResponse(status_code=400, content={"detail": str(exc)})
 
-    return application
+    return app
 
 
 app = create_app()

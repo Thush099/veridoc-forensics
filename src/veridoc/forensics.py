@@ -6,7 +6,7 @@ import base64
 import html
 import io
 from pathlib import Path
-from typing import Union
+from typing import Any
 
 import cv2
 import numpy as np
@@ -14,7 +14,7 @@ from PIL import Image
 
 from veridoc.models import ForensicIssue, ForensicReport, SuspiciousRegion
 
-ImageInput = Union[bytes, str, Path, np.ndarray, Image.Image]
+ImageInput = bytes | str | Path | np.ndarray | Image.Image
 MAX_IMAGE_PIXELS = 20_000_000
 
 
@@ -295,9 +295,10 @@ class DocumentForensicAnalyzer:
             ) from exc
         except Exception as exc:
             arr = np.frombuffer(raw_bytes, dtype=np.uint8)
-            bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-            if bgr is None:
+            decoded = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            if decoded is None:
                 raise ValueError(f"Unable to decode image bytes: {exc}") from exc
+            bgr = decoded
             self._validate_image_size(bgr.shape[1], bgr.shape[0])
 
         png_bytes = self._encode_png(bgr)
@@ -308,7 +309,7 @@ class DocumentForensicAnalyzer:
         rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
         pil_img = Image.fromarray(rgb)
         buf = io.BytesIO()
-        save_kwargs = {"format": "PNG"}
+        save_kwargs: dict[str, Any] = {"format": "PNG"}
         if dpi and dpi > 0:
             save_kwargs["dpi"] = (dpi, dpi)
         pil_img.save(buf, **save_kwargs)
@@ -400,6 +401,8 @@ class DocumentForensicAnalyzer:
         if not ok:
             raise RuntimeError("Failed to run in-memory JPEG re-compression for ELA.")
         recomp = cv2.imdecode(jpg_buf, cv2.IMREAD_COLOR)
+        if recomp is None:
+            raise RuntimeError("Failed to decode ELA JPEG buffer.")
         ela_diff = np.abs(bgr.astype(np.float32) - recomp.astype(np.float32))
         ela_map = np.mean(ela_diff, axis=2)
 

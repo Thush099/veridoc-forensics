@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 
 from veridoc.forensics import DocumentForensicAnalyzer
@@ -30,9 +31,9 @@ def _levenshtein(seq_a: list[str] | str, seq_b: list[str] | str) -> int:
     return prev[-1]
 
 
-def _score_verdicts(expected: list[str], actual: list[str]) -> tuple[int, int]:
+def _score_verdicts(expected: Sequence[str], actual: Sequence[str]) -> tuple[int, int]:
     """Count matched verdicts and all expected or produced claims."""
-    matched = sum(1 for exp, act in zip(expected, actual) if exp == act)
+    matched = sum(1 for exp, act in zip(expected, actual, strict=False) if exp == act)
     return matched, max(len(expected), len(actual))
 
 

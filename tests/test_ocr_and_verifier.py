@@ -13,7 +13,12 @@ from veridoc.models import OCRResult
 from veridoc.ocr import OCRBackend, TesseractExtractor, check_tesseract_available
 from veridoc.pipeline import VeriDocPipeline
 from veridoc.synthetic import generate_demo_suite, get_reference_corpus_jsonl
-from veridoc.verifier import ClaimVerifier, HybridEvidenceRetriever, parse_corpus_jsonl, split_claims
+from veridoc.verifier import (
+    ClaimVerifier,
+    HybridEvidenceRetriever,
+    parse_corpus_jsonl,
+    split_claims,
+)
 
 
 def test_tesseract_available_and_extracts_clean_document() -> None:

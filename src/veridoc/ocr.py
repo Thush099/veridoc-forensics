@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
-from typing import Protocol, Union, runtime_checkable
+from typing import Protocol, runtime_checkable
 
+import cv2
+import numpy as np
 import pytesseract
 from PIL import Image
 from pytesseract import Output
 
 from veridoc.models import OCRResult, WordBox
 
-OCRImageInput = Union[bytes, str, Path, Image.Image]
+OCRImageInput = bytes | str | Path | np.ndarray | Image.Image
 
 
 @runtime_checkable
@@ -141,4 +143,14 @@ class TesseractExtractor:
                 raise ValueError("Empty image bytes passed to OCR extractor.")
             with Image.open(io.BytesIO(image_input)) as img:
                 return img.convert("RGB")
+        if isinstance(image_input, np.ndarray):
+            if image_input.ndim == 2:
+                rgb_arr = cv2.cvtColor(image_input, cv2.COLOR_GRAY2RGB)
+            elif image_input.ndim == 3 and image_input.shape[2] == 4:
+                rgb_arr = cv2.cvtColor(image_input, cv2.COLOR_BGRA2RGB)
+            elif image_input.ndim == 3:
+                rgb_arr = cv2.cvtColor(image_input, cv2.COLOR_BGR2RGB)
+            else:
+                raise ValueError(f"Unsupported ndarray shape for OCR: {image_input.shape}")
+            return Image.fromarray(rgb_arr)
         raise TypeError(f"Unsupported OCR input type: {type(image_input).__name__}")

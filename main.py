@@ -128,7 +128,7 @@ def validate_min_claim_accuracy(min_claim_accuracy: float | None) -> None:
         )
 
 
-def exit_code_for(bench: "BenchmarkSuiteResult", min_claim_accuracy: float | None) -> int:
+def exit_code_for(bench: BenchmarkSuiteResult, min_claim_accuracy: float | None) -> int:
     """Map a benchmark result to a process exit code under an accuracy gate.
 
     Returns 0 when no threshold is given or the overall claim accuracy meets it,
