@@ -221,7 +221,7 @@ def render_audit_html(audit: AuditResult, theme: Literal["dark", "light"] = "dar
           <h2>Image Forensics &amp; Integrity Diagnostics</h2>
           <div class="metrics">
             <div class="metric"><span>Quality Score</span><strong>{f.quality_score:.1f} / 100</strong></div>
-            <div class="metric"><span>Tamper Suspicion</span><strong style="color:{'#f43f5e' if f.tamper_flagged else '#10b981'}">{f.tamper_suspicion_score:.3f} ({'FLAGGED' if f.tamper_flagged else 'CLEAN'})</strong></div>
+            <div class="metric"><span>Tamper Suspicion</span><strong style="color:{"#f43f5e" if f.tamper_flagged else "#10b981"}">{f.tamper_suspicion_score:.3f} ({"FLAGGED" if f.tamper_flagged else "CLEAN"})</strong></div>
             <div class="metric"><span>Blur (Laplacian Var)</span><strong>{f.blur_laplacian_var:.1f}</strong></div>
             <div class="metric"><span>Skew Angle</span><strong>{f.skew_angle_deg:+.2f}°</strong></div>
             <div class="metric"><span>Dynamic Range</span><strong>{f.dynamic_range:.1f}</strong></div>
@@ -235,9 +235,7 @@ def render_audit_html(audit: AuditResult, theme: Literal["dark", "light"] = "dar
 
     raw_ocr_summary = ""
     if audit.raw_ocr and audit.raw_ocr is not audit.restored_ocr:
-        raw_ocr_summary = (
-            f"Raw OCR: {audit.raw_ocr.word_count} words ({audit.raw_ocr.mean_confidence:.1f}% mean conf) &rarr; "
-        )
+        raw_ocr_summary = f"Raw OCR: {audit.raw_ocr.word_count} words ({audit.raw_ocr.mean_confidence:.1f}% mean conf) &rarr; "
 
     claim_rows = []
     for c in audit.verification.claims:
@@ -305,7 +303,7 @@ def render_audit_html(audit: AuditResult, theme: Literal["dark", "light"] = "dar
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div>
           <h1>VeriDoc Forensics — Compliance &amp; Claim Audit Report</h1>
-          <div class="muted">Scenario: <code>{html.escape(audit.scenario_id or 'custom')}</code> &bull; Generated: {html.escape(audit.created_at)}</div>
+          <div class="muted">Scenario: <code>{html.escape(audit.scenario_id or "custom")}</code> &bull; Generated: {html.escape(audit.created_at)}</div>
         </div>
         <span class="pill" style="border-color:{risk_color};color:{risk_color};font-size:13px;padding:5px 14px">{html.escape(audit.overall_risk)} RISK</span>
       </div>
@@ -327,7 +325,7 @@ def render_audit_html(audit: AuditResult, theme: Literal["dark", "light"] = "dar
           <tr><th>ID</th><th>Verdict</th><th>Extracted Claim &amp; Audit Rationale</th><th>Top Grounding Evidence</th></tr>
         </thead>
         <tbody>
-          {''.join(claim_rows) or '<tr><td colspan="4" class="muted">No factual claims extracted.</td></tr>'}
+          {"".join(claim_rows) or '<tr><td colspan="4" class="muted">No factual claims extracted.</td></tr>'}
         </tbody>
       </table>
     </section>

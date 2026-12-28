@@ -163,7 +163,9 @@ def run_benchmark(
                 restored_ocr_conf=round(audit.restored_ocr.mean_confidence, 2),
                 tamper_expected=scenario.expected_tamper,
                 tamper_detected=tamper_detected,
-                tamper_score=round(audit.forensics.tamper_suspicion_score if audit.forensics else 0.0, 3),
+                tamper_score=round(
+                    audit.forensics.tamper_suspicion_score if audit.forensics else 0.0, 3
+                ),
                 claim_accuracy=round(claim_acc, 4),
                 claims_matched=matched,
                 claims_total=total_claims,

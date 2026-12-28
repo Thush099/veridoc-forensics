@@ -189,7 +189,9 @@ def _degrade_skewed_blurry(png_bytes: bytes, seed: int = 2026) -> bytes:
     return out.getvalue()
 
 
-def _inject_tamper_patch(png_bytes: bytes, patch_box: tuple[int, int, int, int], seed: int = 99) -> bytes:
+def _inject_tamper_patch(
+    png_bytes: bytes, patch_box: tuple[int, int, int, int], seed: int = 99
+) -> bytes:
     """Simulate a forged copy-move/re-compressed patch over an altered numeric claim region."""
     arr = np.frombuffer(png_bytes, dtype=np.uint8)
     bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)

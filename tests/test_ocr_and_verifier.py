@@ -178,7 +178,9 @@ def test_parse_corpus_jsonl_validation_and_pluggable_backend() -> None:
 
     suite = generate_demo_suite()
     pipeline = VeriDocPipeline(ocr_backend=FakeOCR())
-    audit = pipeline.audit_image(suite.scenarios["clean"].image_bytes, corpus=suite.corpus_jsonl, include_previews=False)
+    audit = pipeline.audit_image(
+        suite.scenarios["clean"].image_bytes, corpus=suite.corpus_jsonl, include_previews=False
+    )
     assert audit.restored_ocr.engine == "fake-ocr"
     assert audit.verification.supported_count == 1
     assert audit.verification.faithfulness_score == 1.0

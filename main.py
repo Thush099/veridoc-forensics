@@ -123,8 +123,7 @@ def validate_min_claim_accuracy(min_claim_accuracy: float | None) -> None:
         return
     if not math.isfinite(min_claim_accuracy) or not 0.0 <= min_claim_accuracy <= 1.0:
         raise ValueError(
-            "min_claim_accuracy must be a finite value in [0, 1]; "
-            f"got {min_claim_accuracy!r}"
+            f"min_claim_accuracy must be a finite value in [0, 1]; got {min_claim_accuracy!r}"
         )
 
 
@@ -174,7 +173,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         try:
             corpus_text = (
-                args.corpus.read_text(encoding="utf-8") if args.corpus else get_reference_corpus_jsonl()
+                args.corpus.read_text(encoding="utf-8")
+                if args.corpus
+                else get_reference_corpus_jsonl()
             )
             audit = pipeline.audit_image(
                 image_input=args.verify_image,
@@ -189,7 +190,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         if args.export_html:
             args.export_html.parent.mkdir(parents=True, exist_ok=True)
-            args.export_html.write_text(render_audit_html(audit, theme=args.theme), encoding="utf-8")
+            args.export_html.write_text(
+                render_audit_html(audit, theme=args.theme), encoding="utf-8"
+            )
             print(f"Exported standalone HTML report to {args.export_html}")
         if args.json:
             print(audit.model_dump_json(indent=2))
@@ -210,10 +213,16 @@ def main(argv: list[str] | None = None) -> int:
             # Export the selected scenario (or tampered_hallucinated showcase when running all).
             chosen = audits[-1]
             args.export_html.parent.mkdir(parents=True, exist_ok=True)
-            args.export_html.write_text(render_audit_html(chosen, theme=args.theme), encoding="utf-8")
+            args.export_html.write_text(
+                render_audit_html(chosen, theme=args.theme), encoding="utf-8"
+            )
             print(f"Exported standalone HTML report to {args.export_html}")
         if args.json:
-            payload = [a.model_dump(mode="json") for a in audits] if len(audits) > 1 else audits[0].model_dump(mode="json")
+            payload = (
+                [a.model_dump(mode="json") for a in audits]
+                if len(audits) > 1
+                else audits[0].model_dump(mode="json")
+            )
             print(json.dumps(payload, indent=2))
         else:
             for audit in audits:

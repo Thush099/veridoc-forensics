@@ -122,3 +122,9 @@ PYTHONPATH=src pytest -v
 ## License
 
 MIT License © 2026 Thushanth Mahendran. See [LICENSE](LICENSE).
+
+## Reproducibility, Seed Control & Ablation Analysis
+
+- **Deterministic synthetic suite:** `generate_demo_suite()` uses fixed seeds (`seed=2026` for skew/blur/noise degradation, `seed=99` for JPEG splice injection) so `python main.py --benchmark --json` produces reproducible character/word accuracy, tamper scores, and claim verdicts across runs.
+- **Component ablations:** The benchmark compares **raw OCR** against **forensic-restored OCR** (deskewing, denoising, contrast normalization) across `clean`, `skewed_blurry`, and `tampered_hallucinated` scenarios, quantifying how restoration recovers word accuracy while ELA + noise-variance auditing isolates spliced regions.
+- **Failure modes & guardrails:** Input size caps (`MAX_IMAGE_PIXELS = 20_000_000`), decompression-bomb protection, strict Pydantic validation, `np.ndarray` OCR conversion, and structured JSON logging (`structlog`) with optional `SENTRY_DSN` reporting.

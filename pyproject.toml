@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "veridoc-forensics"
-version = "0.2.0"
+version = "0.3.0"
 description = "Multimodal Document OCR, Forensic Image Quality Auditor & Citation-Grounded Claim Verification Studio"
 readme = "README.md"
 license = { text = "MIT" }
@@ -34,17 +34,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Image Recognition",
     "Topic :: Text Processing :: Linguistic",
 ]
-dependencies = [
-    "fastapi>=0.115.12",
-    "uvicorn>=0.34.0",
-    "pydantic>=2.7.0",
-    "python-multipart>=0.0.18",
-    "opencv-python-headless>=4.10.0",
-    "pillow>=10.4.0",
-    "pytesseract>=0.3.13",
-    "numpy>=1.26.4",
-    "scikit-learn>=1.5.0",
-]
+dependencies = ["fastapi>=0.115.12,<1.0.0", "uvicorn>=0.34.0,<1.0.0", "pydantic>=2.7.0,<3.0.0", "python-multipart>=0.0.18,<1.0.0", "opencv-python-headless>=4.10.0,<6.0.0", "pillow>=10.4.0,<14.0.0", "pytesseract>=0.3.13,<1.0.0", "numpy>=1.26.4,<3.0.0", "scikit-learn>=1.5.0,<2.0.0", "structlog>=24.1.0,<26.0.0"]
 
 [project.optional-dependencies]
 dev = [
@@ -53,10 +43,14 @@ dev = [
     "httpx>=0.28.1",
     "ruff>=0.8.0",
     "mypy>=1.13.0",
+    "bandit>=1.7.10",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+veridoc = ["static/*.html", "py.typed"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
@@ -84,5 +78,5 @@ check_untyped_defs = true
 source = ["veridoc"]
 
 [tool.coverage.report]
-fail_under = 80
+fail_under = 90
 show_missing = true

@@ -37,6 +37,11 @@ def test_ui_and_health_endpoints() -> None:
     assert payload["tesseract_available"] is True
     assert payload["tesseract_version"]
 
+    metrics_res = client.get("/metrics")
+    assert metrics_res.status_code == 200
+    assert metrics_res.json()["status"] == "ok"
+    assert metrics_res.json()["version"] == "0.3.0"
+
 
 def test_analyze_demo_scenarios_and_export_html() -> None:
     clean_res = client.post("/api/analyze-demo", json={"scenario": "clean"})

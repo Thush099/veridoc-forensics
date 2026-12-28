@@ -69,7 +69,9 @@ def test_tampered_document_triggers_ela_and_noise_anomaly_alerts() -> None:
     assert report.tamper_flagged is True
     assert report.tamper_suspicion_score >= 0.52
     assert len(report.suspicious_regions) >= 1
-    assert any(issue.code == "TAMPER_SUSPECTED" and issue.severity == "critical" for issue in report.issues)
+    assert any(
+        issue.code == "TAMPER_SUSPECTED" and issue.severity == "critical" for issue in report.issues
+    )
     assert report.ela_heatmap_base64 is not None
     assert report.comparison_svg is not None and "TAMPER ALERT" in report.comparison_svg
 
@@ -81,7 +83,9 @@ def test_custom_numpy_and_pil_inputs_plus_svg_helper() -> None:
 
     analyzer = DocumentForensicAnalyzer()
     restored_from_np, rep_np = analyzer.analyze_and_restore(arr, include_previews=False)
-    restored_from_pil, rep_pil = analyzer.analyze_and_restore(Image.fromarray(arr), include_previews=False)
+    restored_from_pil, rep_pil = analyzer.analyze_and_restore(
+        Image.fromarray(arr), include_previews=False
+    )
 
     assert rep_np.width == 640 and rep_pil.height == 480
     svg = build_before_after_svg(restored_from_np, restored_from_pil, rep_np)

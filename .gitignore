@@ -23,6 +23,7 @@ htmlcov/
 # Output / Artifacts
 *.html
 !templates/*.html
+!**/static/*.html
 out/
 artifacts/
 tmp/
